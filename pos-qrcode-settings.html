@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能POS二维码收款设置</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    font-size: 14px;
+    color: #333;
+  }
+
+  /* ========== 顶部导航 ========== */
+  .top-nav {
+    background: #1a1d2e;
+    color: #fff;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 900;
+  }
+  .top-nav .logo {
+    font-size: 16px;
+    font-weight: 600;
+    margin-right: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .top-nav .logo svg { width: 24px; height: 24px; flex-shrink: 0; }
+  .top-nav .nav-links { display: flex; gap: 32px; align-items: center; }
+  .top-nav .nav-links a {
+    color: rgba(255,255,255,0.65);
+    text-decoration: none;
+    font-size: 14px;
+    padding: 18px 0;
+    position: relative;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  .top-nav .nav-links a:hover { color: rgba(255,255,255,0.9); }
+  .top-nav .nav-links a.active { color: #fff; }
+  .top-nav .nav-links a.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: #1890ff;
+  }
+  .top-nav .nav-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    color: rgba(255,255,255,0.65);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .top-nav .nav-right .avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #e6f4ff;
+    color: #1890ff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+  }
+
+  /* ========== 主体布局 ========== */
+  .main-layout {
+    display: flex;
+    margin-top: 56px;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* ========== 左侧菜单 ========== */
+  .sidebar {
+    width: 220px;
+    background: #fff;
+    border-right: 1px solid #e8e8e8;
+    padding: 12px 0;
+    flex-shrink: 0;
+  }
+  .side-collapse {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 20px;
+    font-size: 14px;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    margin-bottom: 6px;
+  }
+  .menu-group-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    font-size: 14px;
+    color: #333;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .menu-group-title:hover { background: #f5f5f5; }
+  .menu-group-title .icon { margin-right: 8px; color: #8c8c8c; font-size: 13px; }
+  .menu-group-title .arrow { font-size: 10px; color: #999; }
+  .menu-sub-item {
+    padding: 8px 20px 8px 48px;
+    font-size: 13px;
+    color: #666;
+    cursor: pointer;
+  }
+  .menu-sub-item:hover { color: #1890ff; background: #f0f7ff; }
+
+  /* ========== 右侧内容区 ========== */
+  .content-area { flex: 1; padding: 16px 24px; min-width: 0; }
+
+  /* Tab 栏 */
+  .tab-bar {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 0 8px;
+    margin-bottom: 16px;
+    gap: 2px;
+  }
+  .tab-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .tab-item.active {
+    color: #1890ff;
+    border-bottom-color: #1890ff;
+    background: #f0f7ff;
+  }
+  .tab-item .close { font-size: 12px; color: #999; }
+
+  /* ========== 卡片 ========== */
+  .card {
+    background: #fff;
+    border-radius: 4px;
+    padding: 24px;
+  }
+  .page-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  /* ========== 搜索表单 ========== */
+  .search-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 32px;
+    margin-bottom: 20px;
+  }
+  .form-item { display: flex; flex-direction: column; gap: 6px; }
+  .form-item label { font-size: 13px; color: #333; }
+  .form-item input, .form-item select {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #d9d9d9;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #333;
+    outline: none;
+    background: #fff;
+  }
+  .form-item input:focus, .form-item select:focus {
+    border-color: #1890ff;
+    box-shadow: 0 0 0 2px rgba(24,144,255,0.1);
+  }
+  .form-item input::placeholder { color: #bfbfbf; }
+  .search-actions { display: flex; align-items: flex-end; gap: 8px; }
+  .btn {
+    height: 36px;
+    padding: 0 20px;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-search { background: #1890ff; color: #fff; }
+  .btn-search:hover { background: #40a9ff; }
+  .btn-reset { background: #fff; color: #666; border: 1px solid #d9d9d9; }
+  .btn-reset:hover { color: #1890ff; border-color: #1890ff; }
+
+  /* ========== 操作按钮区 ========== */
+  .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .btn-blue { background: #1890ff; color: #fff; }
+  .btn-blue:hover { background: #40a9ff; }
+  .btn-blue:focus-visible { outline: 2px solid #91d5ff; outline-offset: 2px; }
+
+  /* ========== 表格 ========== */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table thead th {
+    background: #fafafa;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+    color: #595959;
+    border-bottom: 1px solid #e8e8e8;
+    white-space: nowrap;
+  }
+  .data-table tbody td {
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #333;
+    border-bottom: 1px solid #f0f0f0;
+    white-space: nowrap;
+  }
+  .data-table tbody tr:hover { background: #fafafa; }
+  .table-expand { cursor: pointer; color: #1890ff; font-size: 12px; margin-left: 4px; }
+  .link-action { color: #1890ff; cursor: pointer; margin-right: 8px; }
+  .link-action:hover { text-decoration: underline; }
+  .text-gray { color: #999; }
+
+  /* ========== 遮罩层 ========== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-overlay.show { display: flex; }
+
+  /* ========== 弹窗 ========== */
+  .modal {
+    background: #fff;
+    border-radius: 8px;
+    width: 520px;
+    max-width: 92vw;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+    overflow: hidden;
+    animation: modalIn 0.18s ease-out;
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.97); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-header {
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .modal-header-title { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+  .modal-close {
+    width: 28px; height: 28px;
+    border: none; background: transparent;
+    font-size: 20px; color: #999;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: rgba(0,0,0,0.06); color: #666; }
+
+  .modal-body { padding: 24px 24px 16px; }
+
+  /* 开关行 */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    gap: 16px;
+  }
+  .switch-row + .switch-row { margin-top: 8px; }
+  .switch-label {
+    font-size: 14px;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .switch-label .label-text { color: #333; }
+
+  /* 开关组件 */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch-slider {
+    position: absolute;
+    inset: 0;
+    background: #d9d9d9;
+    border-radius: 22px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch-slider::before {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    left: 2px; top: 2px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+  }
+  .switch input:checked + .switch-slider { background: #1890ff; }
+  .switch input:checked + .switch-slider::before { transform: translateX(18px); }
+  .switch input:focus-visible + .switch-slider { box-shadow: 0 0 0 2px rgba(24,144,255,0.35); }
+  /* 收款模式单选组 */
+  .mode-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1a1a1a;
+    margin-bottom: 8px;
+  }
+  .radio-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    cursor: pointer;
+    font-size: 14px;
+    color: #333;
+  }
+  .radio-option input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #1890ff;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .form-hint {
+    margin: 8px 0 16px;
+    font-size: 12px;
+    color: #8c8c8c;
+    line-height: 1.6;
+  }
+  .form-hint a { color: #1890ff; text-decoration: none; }
+  .form-hint a:hover { text-decoration: underline; }
+  .scan-scope {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #8c8c8c;
+    line-height: 1.6;
+  }
+
+  /* 弹窗底部 */
+  .modal-footer {
+    padding: 14px 24px 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .btn-cancel {
+    background: #fff;
+    color: #666;
+    border: 1px solid #d9d9d9;
+    height: 32px;
+    padding: 0 18px;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-cancel:hover { color: #1890ff; border-color: #1890ff; }
+  .btn-confirm {
+    background: #1890ff;
+    color: #fff;
+    border: none;
+    height: 32px;
+    padding: 0 18px;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-confirm:hover { background: #40a9ff; }
+
+  /* ========== 轻提示 ========== */
+  .toast {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: #fff;
+    border: 1px solid #b7eb8f;
+    border-left: 3px solid #52c41a;
+    color: #333;
+    padding: 10px 18px;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 1500;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.warn { border-color: #ffe58f; border-left-color: #faad14; }
+  .toast.info { border-color: #91d5ff; border-left-color: #1890ff; }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<div class="top-nav">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="#f7b825"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5zm2 2h4v4H7V7zm6 0h4v4h-4V7zm-6 6h4v4H7v-4zm6 0h4v4h-4v-4z"/></svg>
+    机构管理平台
+  </div>
+  <div class="nav-links">
+    <a href="#">首页</a>
+    <a href="#" class="active">商户管理</a>
+    <a href="#">交易数据</a>
+    <a href="#">钱包管理</a>
+    <a href="#">分润管理</a>
+    <a href="#">风控管理</a>
+    <a href="#">产品中心</a>
+    <a href="#">···</a>
+  </div>
+  <div class="nav-right">
+    <span>✉</span>
+    <span>⬇</span>
+    <span>帮助中心</span>
+    <span class="avatar">👤</span>
+    <span style="color:rgba(255,255,255,0.85);">生产测试代理商户...</span>
+  </div>
+</div>
+
+<!-- 主体布局 -->
+<div class="main-layout">
+
+  <!-- 左侧菜单 -->
+  <div class="sidebar">
+    <div class="side-collapse">☰ 收起</div>
+    <div class="menu-group">
+      <div class="menu-group-title"><span><span class="icon">▤</span>上游官方活动</span><span class="arrow">︿</span></div>
+      <div class="menu-sub-item">官方活动</div>
+    </div>
+    <div class="menu-group">
+      <div class="menu-group-title"><span><span class="icon">▤</span>银行联合收单</span><span class="arrow">︿</span></div>
+      <div class="menu-sub-item">联合收单活动</div>
+      <div class="menu-sub-item">商户补贴详情</div>
+      <div class="menu-sub-item">申卡记录</div>
+    </div>
+    <div class="menu-group">
+      <div class="menu-group-title"><span><span class="icon">▤</span>中银营销活动</span><span class="arrow">︿</span></div>
+      <div class="menu-sub-item">积分商户管理</div>
+      <div class="menu-sub-item">营销活动管理</div>
+      <div class="menu-sub-item">券明细</div>
+    </div>
+    <div class="menu-group">
+      <div class="menu-group-title"><span><span class="icon">▤</span>费率补贴方案</span><span class="arrow">︿</span></div>
+      <div class="menu-sub-item">费率补贴方案管理</div>
+      <div class="menu-sub-item">费率补贴商户管理</div>
+    </div>
+  </div>
+
+  <!-- 右侧内容 -->
+  <div class="content-area">
+
+    <!-- Tab -->
+    <div class="tab-bar">
+      <div class="tab-item">首页 <span class="close">×</span></div>
+      <div class="tab-item">余额分账商户管理 <span class="close">×</span></div>
+      <div class="tab-item">商户管理 <span class="close">×</span></div>
+      <div class="tab-item active">机具管理 <span class="close">×</span></div>
+    </div>
+
+    <div class="card">
+      <div class="page-title">机具管理</div>
+
+      <div class="search-form">
+        <div class="form-item">
+          <label>商户名称</label>
+          <input type="text" value="祁家小屋" />
+        </div>
+        <div class="form-item">
+          <label>设备名称</label>
+          <input type="text" placeholder="请输入" />
+        </div>
+        <div class="form-item">
+          <label>设备序列号</label>
+          <input type="text" placeholder="请输入" />
+        </div>
+        <div class="form-item">
+          <label>设备终端号</label>
+          <input type="text" placeholder="请输入" />
+        </div>
+        <div class="form-item">
+          <label>门店名称/编号</label>
+          <select><option>全部</option></select>
+        </div>
+        <div class="form-item">
+          <label>铺设方式</label>
+          <select><option>全部</option></select>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <button class="btn btn-search">查 询</button>
+        <button class="btn btn-reset">重 置</button>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-blue">绑定新设备</button>
+        <button class="btn btn-blue" onclick="openModal()">智能POS设置</button>
+        <button class="btn btn-blue">获取密钥验证码</button>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>设备序列号</th>
+            <th>设备终端号</th>
+            <th>设备类型</th>
+            <th>设备名称</th>
+            <th>设备别名</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>T1NL90000690</td>
+            <td>18710292<span class="table-expand">∨</span></td>
+            <td>智能POS</td>
+            <td>T9</td>
+            <td>--</td>
+            <td><span class="link-action">解绑</span><span class="link-action">交易权限管理</span><span class="link-action">编辑设备信息</span></td>
+          </tr>
+          <tr>
+            <td>T1NL90494701</td>
+            <td>18697315<span class="table-expand">∨</span></td>
+            <td>智能POS</td>
+            <td>T9</td>
+            <td>T9</td>
+            <td><span class="link-action">解绑</span><span class="link-action">交易权限管理</span><span class="link-action">编辑设备信息</span></td>
+          </tr>
+          <tr>
+            <td>AM7351917</td>
+            <td>18695322<span class="table-expand">∨</span></td>
+            <td>收款码</td>
+            <td>收银台app</td>
+            <td>员工码-秋月</td>
+            <td><span class="text-gray">该型号收款码不支持解绑</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 智能POS设置弹窗 ========== -->
+<div class="modal-overlay show" id="posModal" onclick="closeOnOutside(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-header-title">智能POS设置</span>
+      <button class="modal-close" onclick="closeModal()" aria-label="关闭">×</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- 收款模式：三选一单选，从结构上保证至少保留一个收款模块 -->
+      <div class="mode-title">POS收银台收款模式</div>
+      <label class="radio-option">
+        <input type="radio" name="payMode" value="normal" onchange="syncUI()" />
+        <span>开启普通收款</span>
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="payMode" value="order" onchange="syncUI()" />
+        <span>仅开启订单收款</span>
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="payMode" value="both" checked onchange="syncUI()" />
+        <span>同时开启订单收款和普通收款</span>
+      </label>
+
+      <div class="form-hint">
+        订单收款功能需服务商完成系统对接后才能正常使用，请谨慎开通；<br/>
+        功能详细介绍见<a href="#">智能POS收款台产品介绍</a>
+      </div>
+
+      <!-- 二维码收款：独立开关，作用于所选模式已开启模块中的二维码入口 -->
+      <div class="switch-row">
+        <label class="switch-label" for="swQr">二维码收款：</label>
+        <label class="switch" id="swQrWrap">
+          <input type="checkbox" id="swQr" checked onchange="syncUI()" />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <div class="scan-scope" id="qrScope"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">取 消</button>
+      <button class="btn-confirm" onclick="saveSettings()">确 定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // 已保存配置：存量默认 订单收款 + 普通收款、二维码收款开
+  var savedState = { mode: 'both', qr: true };
+
+  var swQr = document.getElementById('swQr');
+  var qrScope = document.getElementById('qrScope');
+
+  function getMode() {
+    var el = document.querySelector('input[name="payMode"]:checked');
+    return el ? el.value : 'both';
+  }
+  function setMode(mode) {
+    var el = document.querySelector('input[name="payMode"][value="' + mode + '"]');
+    if (el) el.checked = true;
+  }
+
+  // 二维码收款下方说明随「收款模式」和「二维码收款开关」共同变化
+  function syncUI() {
+    var mode = getMode();
+    var qrOn = swQr.checked;
+    var verb = qrOn ? '展示' : '隐藏';
+    var suffix = qrOn ? '，支持发起二维码收款。' : '，无法发起二维码收款。';
+    var normalEntry = '普通收款-收款页面和预授权收款-收款页面中的[扫一扫]二维码收款入口';
+    var orderEntry = '订单收款-订单详情页中的[二维码]入口';
+    var text;
+    if (mode === 'normal') {
+      text = verb + normalEntry + suffix;
+    } else if (mode === 'order') {
+      text = verb + orderEntry + suffix;
+    } else if (qrOn) {
+      text = '展示普通收款-收款页面和预授权收款-收款页面中的[扫一扫]二维码收款入口，展示订单收款-订单详情页中的[二维码]入口，支持发起二维码收款。';
+    } else {
+      text = '隐藏普通收款-收款页面中和预授权收款-收款页面中的[扫一扫]二维码收款入口和订单收款-订单详情页中的[二维码]入口，无法发起二维码收款。';
+    }
+    qrScope.textContent = text;
+  }
+
+  // 按已保存配置回填弹窗
+  function loadState(s) {
+    setMode(s.mode);
+    swQr.checked = s.qr;
+    syncUI();
+  }
+
+  function openModal() {
+    loadState(savedState);
+    document.getElementById('posModal').classList.add('show');
+  }
+
+  function closeModal() {
+    // 取消 / 关闭不保存当前修改
+    loadState(savedState);
+    hideToast();
+    document.getElementById('posModal').classList.remove('show');
+  }
+
+  function closeOnOutside(e) {
+    if (e.target === e.currentTarget) closeModal();
+  }
+
+  function saveSettings() {
+    savedState = {
+      mode: getMode(),
+      qr:   swQr.checked
+    };
+    document.getElementById('posModal').classList.remove('show');
+    showToast('智能POS设置保存成功');
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2400);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    document.getElementById('toast').classList.remove('show');
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // 初始化
+  loadState(savedState);
+</script>
+
+</body>
+</html>
